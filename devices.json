@@ -468,7 +468,7 @@
       "socs": [
         "s5e9945"
       ],
-      "takeover": false,
+      "takeover": true,
       "tested": false
     }
   ],

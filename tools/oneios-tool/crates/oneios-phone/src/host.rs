@@ -544,7 +544,7 @@ pub const TABLE: &[HostDevice] = &[
             "hw-backend-fallback=1",
         ],
         env: &["ONEIOS_CPU_FAST_FIRST=1"],
-        takeover: false,
+        takeover: true,
     },
 ];
 
