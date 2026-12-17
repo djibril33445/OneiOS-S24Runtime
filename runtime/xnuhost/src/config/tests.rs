@@ -1950,7 +1950,7 @@ fn host_device() {
             && c.gpu == Gpu::Auto
             && c.gpu_node == "auto"
             && c.panel_fallback == Some(PanelMode { width: 1080, height: 2340, hz: 120 })
-            && c.session_mode == SessionMode::Hosted
+            && c.session_mode == SessionMode::Takeover
             && c.host_line.contains("gpu-node=auto")
     );
     assert_eq!(
