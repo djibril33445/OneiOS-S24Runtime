@@ -3,12 +3,12 @@
 #
 #   plan ──┬── checks       (ubuntu-24.04, ~20s) submodule guard, tracked-files, invariants, bash -n, shellcheck, cargo fmt --check
 #          ├── host-tests   (ubuntu-24.04)       kernel/runtime/drivers/userland */tests/host.sh + elf-check-test.sh
-#          ├── reims        (xcode-27)           signed native guest for runtime
+#          ├── reims        (macos-26)           signed native guest for runtime
 #          ├── package-tests (ubuntu-24.04)      package reproducibility, manifest, and refusal tests
 #          ├── runtime-package (Ubuntu + Reims)  builds and verifies the runtime package
 #          ├── runtime                           requires both package-tests and runtime-package
 #          ├── apk          (ubuntu-24.04)       app/ at the head of the fork's branch (skipped unless app/ changed or release)
-#          ├── apk-macos    (xcode-27)           ./gradlew test on macOS (skipped unless app/ changed or release)
+#          ├── apk-macos    (macos-26)           ./gradlew test on macOS (skipped unless app/ changed or release)
 #          └──────────────── release             needs checks, host-tests, runtime and apk; a tag v* or a dispatch only
 #
 # This fork (djibril33445/OneiOS-S24Runtime) releases the runtime only. The apk and apk-macos jobs are disabled (`if: false`),
@@ -760,7 +760,7 @@ jobs:
     needs: plan
     # Disabled in this fork, with the apk job.
     if: ${{ false }}
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     permissions:
       contents: read
