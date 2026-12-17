@@ -247,8 +247,8 @@ fn host_device() {
         let (got, why) = detect(&p, &empty);
         assert!(got == want && (want == "unknown" || why.contains(model)), "{name}: {got} {why}");
     }
-    // The real SM-S921B (Exynos) reaches its own row; the Snapdragon SM-S921U (e1q, SM8650) stays on the S24 Ultra row.
-    let p = phone(&tmp, "s24e-real", "SM-S921B", "e1s", "s5e9945", "s5e9945", "Samsung");
+    // The real SM-S921U (Exynos) reaches its own row; the Snapdragon SM-S921U (e1q, SM8650) stays on the S24 Ultra row.
+    let p = phone(&tmp, "s24e-real", "SM-S921U", "e1s", "s5e9945", "s5e9945", "Samsung");
     assert_eq!(detect(&p, &empty).0, "galaxy-s24-exynos");
     let p = phone(&tmp, "s24-us", "SM-S921U", "e1q", "pineapple", "SM8650", "QTI");
     assert_eq!(detect(&p, &empty).0, "galaxy-s24-ultra");
@@ -321,7 +321,7 @@ fn host_device() {
             ]
             && s25p.takeover
     );
-    let p = phone(&tmp, "s24", "SM-S921B", "e1q", "pineapple", "SM8650", "QTI");
+    let p = phone(&tmp, "s24", "SM-S921U", "e1q", "pineapple", "SM8650", "QTI");
     assert_eq!(detect(&p, &empty), ("galaxy-s24-ultra", "matched by ro.soc.model=SM8650 (the SoC's entry)".to_owned()));
     let p = phone(&tmp, "platform", "", "", "SUN", "", "");
     let (got, why) = detect(&p, &empty);
