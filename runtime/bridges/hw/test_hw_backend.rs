@@ -83,7 +83,7 @@ fn host_device() {
                     | "session-mode"
                     | "wifi"
                     | "gpu-level"
-            | "gpu-node"
+                    | "gpu-node"
                     | "s26-gpu-refresh-budget"
                     | "s26-gpu-blob-prep"
                     | "ram-gpu-reserve"
