@@ -541,7 +541,8 @@ jobs:
           mkdir -p out/ikernel/guest/System/Library/Extensions /tmp/up75
           gh release download v0.1.75 --repo akshaynexus/OneiOS --pattern "oneios-runtime-0.1.75-arm64.tar.zst" --dir /tmp/up75
           zstd -dc /tmp/up75/oneios-runtime-0.1.75-arm64.tar.zst | tar -x -C /tmp/up75 lib/guest
-          cp -a /tmp/up75/lib/guest/reims-graphics.bundle out/ikernel/guest/System/Library/Extensions/
+          BUNDLE_SRC=$(find /tmp/up75 -maxdepth 6 -type d -name "reims-graphics.bundle" | head -n 1)
+          cp -a "$BUNDLE_SRC" out/ikernel/guest/System/Library/Extensions/
           (cd out/ikernel/guest/System/Library/Extensions && sha256sum reims-graphics.bundle/reims-graphics reims-graphics.bundle/Info.plist reims-graphics.bundle/wire-version-3 > reims.sha256)
           cp -a /tmp/up75/lib/guest/ikernel/24B156/. out/ikernel/guest/
           (cd out/ikernel/guest && sha256sum Library/Audio/Plug-Ins/HAL/iDroidAudio.driver/iDroidAudio Library/Audio/Plug-Ins/HAL/iDroidAudio.driver/Info.plist System/Library/MediaCapture/ISP.mediacapture Applications/OneiOS.app/OneiOS Applications/OneiOS.app/Info.plist Applications/OneiOS.app/AppIcon60x60* usr/libexec/idroid-dns usr/libexec/ikernel-gpsd usr/local/lib/liboneios-ultra-island.dylib > guest.sha256)
