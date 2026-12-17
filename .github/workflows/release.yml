@@ -289,7 +289,7 @@ jobs:
 
   reims:
     needs: plan
-    if: needs.plan.outputs.runtime == 'true'
+    if: ${{ false }}
     uses: ./.github/workflows/metal-plugin.yml
     with:
       reims_only: true
@@ -539,8 +539,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out/ikernel/guest/System/Library/Extensions /tmp/up75
-          curl -fsSL "https://github.com" -o /tmp/up75/rt.tar.zst
-          zstd -dc /tmp/up75/rt.tar.zst | tar -x -C /tmp/up75 lib/guest
+          gh release download v0.1.75 --repo akshaynexus/OneiOS --pattern "oneios-runtime-0.1.75-arm64.tar.zst" --dir /tmp/up75
+          zstd -dc /tmp/up75/oneios-runtime-0.1.75-arm64.tar.zst | tar -x -C /tmp/up75 lib/guest
           cp -a /tmp/up75/lib/guest/reims-graphics.bundle out/ikernel/guest/System/Library/Extensions/
           (cd out/ikernel/guest/System/Library/Extensions && sha256sum reims-graphics.bundle/reims-graphics reims-graphics.bundle/Info.plist reims-graphics.bundle/wire-version-3 > reims.sha256)
           cp -a /tmp/up75/lib/guest/ikernel/24B156/. out/ikernel/guest/
