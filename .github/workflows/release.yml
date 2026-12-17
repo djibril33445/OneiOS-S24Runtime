@@ -15,7 +15,7 @@
 # so the optional upstream secrets (GH_PACKAGES_TOKEN, GH_PACKAGES_USER, ONEIOS_DEBUG_KEYSTORE_B64, ONEIOS_TRACKER_KEY) are
 # never read, and no APK is built or published.
 #
-# Triggers: a push to main builds the runtime and publishes it as release v$AUTO_RELEASE_VERSION (0.1.95) when that
+# Triggers: a push to main builds the runtime and publishes it as release v$AUTO_RELEASE_VERSION (0.1.96) when that
 # release does not exist yet; once it exists, a push to main is an ordinary CI run (path-filtered, no release) because an
 # asset of a release is never replaced. A pull request is path-filtered CI. A tag vN.N.N[-suffix] on main builds and
 # releases that version (skipped if release.sh already published that tag). A dispatch (Actions, "build and release",
@@ -35,7 +35,7 @@ on:
         description: 'Version N.N.N or N.N.N-suffix (the release is the tag v + version, made at this commit when missing)'
         required: true
         type: string
-        default: 0.1.95
+        default: 0.1.96
       build:
         description: 'What to build and release (this fork has no APK)'
         required: true
@@ -51,7 +51,7 @@ permissions:
   contents: read
 env:
   # The version a push to main releases (greater than the previous release, 0.1.75). Raise it for the next release.
-  AUTO_RELEASE_VERSION: 0.1.95
+  AUTO_RELEASE_VERSION: 0.1.96
 concurrency:
   group: build-${{ github.event_name }}-${{ github.ref }}
   # Builds of a branch or a pull request give way to a newer push; a release never does.
