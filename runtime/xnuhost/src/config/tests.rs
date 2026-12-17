@@ -2199,6 +2199,7 @@ fn session_mode() {
                 | "galaxy-s26"
                 | "galaxy-s23"
                 | "galaxy-s24-exynos"
+                | "galaxy-s24-exynos"
         );
         assert_eq!(e.takeover, want_takeover, "{}", e.name);
         assert_eq!(e.config.contains(&"session-mode=takeover"), want_takeover, "{}", e.name);
