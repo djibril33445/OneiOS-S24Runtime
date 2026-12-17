@@ -2217,6 +2217,10 @@ impl Config {
         if self.gpu_node.is_empty() {
             self.gpu_node = image.gpu_node.clone();
         }
+        // the host row's default (the Exynos Galaxy S24: gpu-node=auto); the A56 and A55 rows give none
+        if self.gpu_node.is_empty() {
+            self.gpu_node = device.gpu_node.clone();
+        }
         if self.boot_args.is_empty() {
             self.boot_args = image.boot_args.clone();
         }
@@ -3072,6 +3076,7 @@ impl Config {
     fn given_above(&self, image: &Config, over: &HwSettings, key: &str, value: &str) -> bool {
         match key {
             "gpu" => self.given("gpu") || image.given("gpu"),
+            "gpu-node" => self.given("gpu-node") || image.given("gpu-node"),
             "panel-fallback" => self.panel_fallback.is_some() || image.panel_fallback.is_some(),
             "ipsw-profile" => self.ipsw_profile.is_some() || image.ipsw_profile.is_some(),
             "hz" => {
@@ -3249,6 +3254,7 @@ fn device_key(key: &str) -> bool {
     matches!(
         key,
         "gpu"
+            | "gpu-node"
             | "panel-fallback"
             | "ipsw-profile"
             | "corner-radius"

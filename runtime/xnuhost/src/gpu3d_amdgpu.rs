@@ -60,6 +60,11 @@ use uapi::*;
 /// The render node used unless the session's gpu-node= names another (the Galaxy A56's, [F] the fork's
 /// docs/a56-guide.md).
 pub const DEFAULT_NODE: &str = "/dev/dri/renderD128";
+/// gpu-node=auto: the render node is looked for among [`AUTO_NODES`] (the Exynos Galaxy S24 has renderD128 and
+/// renderD129, and which one is the GPU is a property of the phone's kernel, not of the number).
+pub const NODE_AUTO: &str = "auto";
+/// The render nodes gpu-node=auto tries, in order.
+pub const AUTO_NODES: [&str; 2] = ["/dev/dri/renderD128", "/dev/dri/renderD129"];
 /// The DRM driver names taken: "amdgpu" ([F] the A56 fork's docs/a56-guide.md: "amdgpu (v3.49.0) over
 /// /dev/dri/renderD128"); "sgpu", Samsung's own name for its Xclipse driver in its kernel sources, is a guess.
 pub const DRIVERS: [&str; 2] = ["amdgpu", "sgpu"];
@@ -160,6 +165,22 @@ pub fn node_check(dev: &dyn Dev, path: &str) -> Result<String, String> {
         return Err(format!("{path} is the {name} driver, not amdgpu"));
     }
     Ok(format!("{name} {}.{}.{}", v[0], v[1], v[2]))
+}
+
+/// The first of `candidates` that `is_gpu` accepts.
+pub fn pick_node<'a>(candidates: &[&'a str], mut is_gpu: impl FnMut(&str) -> bool) -> Option<&'a str> {
+    candidates.iter().copied().find(|path| is_gpu(path))
+}
+
+/// The render node a session uses for gpu-node=`requested`: "" is [`DEFAULT_NODE`] (the A56 and A55, unchanged), "auto"
+/// is the first of [`AUTO_NODES`] that [`node_check`] takes (else [`DEFAULT_NODE`], so the usual "gpu: 2D only: ..." line
+/// names the node that failed), anything else is that path.
+pub fn resolve_node<'a>(dev: &dyn Dev, requested: &'a str) -> &'a str {
+    match requested {
+        "" => DEFAULT_NODE,
+        NODE_AUTO => pick_node(&AUTO_NODES, |path| node_check(dev, path).is_ok()).unwrap_or(DEFAULT_NODE),
+        path => path,
+    }
 }
 
 fn gem_close(dev: &dyn Dev, fd: RawFd, handle: u32) {

@@ -553,6 +553,21 @@ fn run_children(
         let mut gpu_env = gpu_host_env_for_settings(&env, &config.runtime, gpu_driver.is_some(), s, &|d| {
             std::path::Path::new(d).is_dir()
         });
+        // The phone's own Vulkan driver (the Exynos Xclipse's vendor HAL): detected, logged, handed to the GPU host.
+        let icd_override = std::env::var(options::VULKAN_ICD_ENV).ok();
+        match s.vulkan_icd(icd_override.as_deref(), &|p| Path::new(p).is_file()) {
+            Some(icd) => {
+                logi!("ikernel: vulkan icd: {} (ikernel-vulkan-icd={})", icd, s.vulkan_icd);
+                set_env_var(&mut gpu_env, "IKERNEL_VULKAN_ICD", &icd);
+            }
+            None if s.vulkan_icd != "off" => {
+                logi!(
+                    "ikernel: vulkan icd: none found (ikernel-vulkan-icd={}); the GPU host uses its own driver",
+                    s.vulkan_icd
+                );
+            }
+            None => {}
+        }
         if bridge.is_s24_ultra() && gpu_driver.is_some() {
             gpu_cache_env(&mut gpu_env, &config.data, |home| std::path::Path::new(home).is_dir());
             if s.swap_pacing && !gpu_env.iter().any(|e| e.starts_with("IKERNEL_QUEUE_DISPLAY=")) {

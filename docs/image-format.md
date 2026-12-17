@@ -348,6 +348,7 @@ changed, so every tweak to the system is a change to the Data seed, a file in `o
 | `ONEIOS_OWNERS` | file to append owner rules to: `PATH<tab>UID<tab>GID<tab>MODE` and an optional `<tab>R` for the whole tree below. `PATH` is relative to `ONEIOS_DATA`, `MODE` octal or `-` |
 | `ONEIOS_INFO` | file to write one JSON value to; it becomes `tweaks.info` in the manifest |
 | `ONEIOS_EPOCH`, `ONEIOS_DATA_UUID` | the profile's `[data]` values |
+| `ONEIOS_IKERNEL_VULKAN=1` | an `iPhone18,2` image for a phone whose own Vulkan driver is used through `ikernel-gpuhost` (reims-vgpu + metal2vulkan; the Exynos Galaxy S24, [s24-exynos.md](s24-exynos.md)): the Adreno plug-in `NativeAdrenoMetal` is neither required nor placed, as with `ONEIOS_ALLOW_NO_METAL=1`. The Adreno-only S24 Ultra build keeps requiring it |
 | `ONEIOS_ALLOW_NO_METAL=1` | explicitly allow an intentionally CPU-only S24 Ultra image: the repository build skips its Metal check, and the hook places no bundle |
 
 For `ONEIOS_DEVICE=iPhone18,2`, the built-in hook checks a given `NativeAdrenoMetal.bundle`: its `oneios-target`
@@ -406,7 +407,7 @@ plug-in: ...`, and in its `ok` event's `metal` field:
 | `Metal plug-in: none: the staged runtime's (...) is for iPhone18,2 24A446, this image is D B (CPU composition)` | a runtime for the S24 Ultra's iOS 27 and an image of another iOS (another phone's fork): neither plug-in is placed, the build goes on |
 | `Metal plug-in: none: none given, and the staged runtime carries none (CPU composition)` | a runtime before this change, one released with `--no-metal`, or `"runtime_plugins": false` in the request |
 | `Metal plug-in: PATH (given)` | the request's `metal_plugin` (the preflight above checks it) |
-| `Metal plug-in: none (ONEIOS_ALLOW_NO_METAL=1)`, `none (no root tweaks)` | as they say |
+| `Metal plug-in: none (ONEIOS_ALLOW_NO_METAL=1 or ONEIOS_IKERNEL_VULKAN=1)`, `none (no root tweaks)` | as they say |
 
 Why a phone-made image without a bundle is still not refused (decided 2026-11-24): the phone cannot build the
 bundle, so a refusal would stop Make iOS image on every runtime without one, while the image without it boots and

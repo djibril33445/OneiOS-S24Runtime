@@ -33,6 +33,21 @@ is not touched.
 until a phone has run it. With `gpu=auto` the session is 2D (`gpu: 2D only: ...` in `xnuhost.log`) unless the kernel's
 gpuaddon carries a Metal plug-in for the amdgpu renderer and its self-test passes.
 
+## GPU path (iOS 27.2.1, `iPhone18,2`)
+
+- `gpu-node=auto` (the row's default): xnuhost's amdgpu renderer picks the render node itself, the first of
+  `/dev/dri/renderD128` and `/dev/dri/renderD129` whose DRM driver is `amdgpu` or `sgpu`
+  (`gpu3d_amdgpu::resolve_node`). The A56 and A55 rows give no `gpu-node` and keep `renderD128`.
+- `--mode ikernel`: `ikernel-vulkan-icd=auto` detects `/vendor/lib64/hw/vulkan.samsung.so` (or the file named by
+  `ONEIOS_VULKAN_ICD`) and logs it as `ikernel: vulkan icd: PATH`. `ikernel-gpuhost` draws through Android's own Vulkan
+  loader, which loads that HAL, so no `--driver` folder is needed on this phone (do not stage `libvulkan_freedreno.so`).
+- Image build: `ONEIOS_IKERNEL_VULKAN=1 oneios-tool image build ...` for `iPhone18,2` does not require, and does not place,
+  the Adreno plug-in `NativeAdrenoMetal` ([image-format.md](image-format.md)). The release package check still lists the
+  Adreno and A56 bundles; this phone gets them from the same release archive and does not use them.
+
+Not verified: that `ikernel-gpuhost` and `metal2vulkan` give a picture on the Xclipse 940's HAL, and whether
+`ikernel-gpuhost` should read `IKERNEL_VULKAN_ICD` itself. Both need a phone run.
+
 ## Checks
 
 - `sh scripts/port/test-verify-host.sh` (stand-in phones, including the two-render-node layout).

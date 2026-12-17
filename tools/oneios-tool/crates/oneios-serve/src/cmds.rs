@@ -1108,7 +1108,7 @@ fn tweaks(rq: &Rq) -> Result<Done, Fail> {
         .opt_str("device")?
         .filter(|device| !device.is_empty())
         .or_else(|| std::env::var("ONEIOS_DEVICE").ok().filter(|device| !device.is_empty()));
-    let allow_no_metal = std::env::var("ONEIOS_ALLOW_NO_METAL").map_or(false, |value| value == "1");
+    let allow_no_metal = oneios_tweaks::hook::no_metal_env();
     let scale = rq.req.opt_u64("scale")?;
     let args = rq.req.list("args")?;
     let owners = match rq.req.opt_str("owners")? {
@@ -1915,7 +1915,7 @@ fn make_image(rq: &Rq) -> Result<Done, Fail> {
     let tweak = oneios_imagebuild::Tweak {
         helpers: read_opt("helpers")?,
         metal_plugin: read_opt("metal_plugin")?,
-        allow_no_metal: std::env::var("ONEIOS_ALLOW_NO_METAL").map_or(false, |value| value == "1"),
+        allow_no_metal: oneios_tweaks::hook::no_metal_env(),
         camera_plugin: read_opt("camera_plugin")?,
         scale: rq.req.opt_str("scale")?,
         config: read_opt("tweaks_config")?,

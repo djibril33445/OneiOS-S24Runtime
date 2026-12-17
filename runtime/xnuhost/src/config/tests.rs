@@ -1941,6 +1941,22 @@ fn host_device() {
             && c.host_line.contains("ONEIOS_CPU_FAST_FIRST=1")
             && !c.host_line.contains("ONEIOS_CPU_PIN_CORE_CTL=1")
     );
+    // The Exynos Galaxy S24 (SM-S921B, s5e9945; found by its SoC): gpu=auto and gpu-node=auto from its row, hosted only;
+    // an explicit gpu-node= on the command line wins.
+    let props = host_props(&dir, "s24e", "SM-S921B", "s5e9945");
+    let c = rig.finish(Some(&props), None, None).unwrap();
+    assert!(
+        c.host == find("galaxy-s24-exynos")
+            && c.gpu == Gpu::Auto
+            && c.gpu_node == "auto"
+            && c.panel_fallback == Some(PanelMode { width: 1080, height: 2340, hz: 120 })
+            && c.session_mode == SessionMode::Hosted
+            && c.host_line.contains("gpu-node=auto")
+    );
+    assert_eq!(
+        rig.finish(Some(&props), None, Some("gpu-node=/dev/dri/renderD129")).unwrap().gpu_node,
+        "/dev/dri/renderD129"
+    );
     // The A56: gpu=auto (its amdgpu renderer when the gpuaddon has the plug-in and the self-test passes, else 2D;
     // gpu=2d before 2026-11-24), under the command line and the image set.
     let props = host_props(&dir, "a56", "SM-A566E", "s5e8855");

@@ -74,6 +74,11 @@ pub struct Settings {
     pub gpu_deadline_submit: bool,
     /// ikernel-scanout-ubwc=1|0 (1): UBWC scanout in `ikernel-gpuhost` (`0` sets `IKERNEL_SCANOUT_UBWC=0`)
     pub scanout_ubwc: bool,
+    /// ikernel-vulkan-icd=auto|off|PATH (auto): the phone's own Vulkan driver for `ikernel-gpuhost`, a vendor HAL such as
+    /// the Exynos Xclipse's `/vendor/lib64/hw/vulkan.samsung.so`. auto = the `ONEIOS_VULKAN_ICD` override, else
+    /// [`DEFAULT_VULKAN_ICD`], when the file is there. Detected and logged; `ikernel-gpuhost` is given it as
+    /// `IKERNEL_VULKAN_ICD`. Without `--driver` it already draws through Android's own Vulkan loader.
+    pub vulkan_icd: String,
     /// ikernel-hdr=1 enables negotiated BT.2020 scanout on supported DRM connectors.
     pub hdr: bool,
     /// ikernel-jailbreak=0|1 (0): opt-in Procursus rootless /var/jb support (`ONEIOS_IKERNEL_JAILBREAK`)
@@ -104,6 +109,7 @@ const KEYS: &[&str] = &[
     "ikernel-refresh-source",
     "ikernel-gpu-deadline-submit",
     "ikernel-scanout-ubwc",
+    "ikernel-vulkan-icd",
     "ikernel-hdr",
     "ikernel-jailbreak",
     "ikernel-tweaks",
@@ -132,6 +138,7 @@ impl Default for Settings {
             refresh_source: RefreshSource::Kms,
             gpu_deadline_submit: true,
             scanout_ubwc: true,
+            vulkan_icd: "auto".to_owned(),
             hdr: false,
             jailbreak: false,
             tweaks: false,
@@ -148,6 +155,11 @@ fn parse_bool(value: &str) -> Result<bool, KeyError> {
         _ => Err(KeyError::Bad),
     }
 }
+
+/// The Exynos Xclipse's Vulkan HAL, which Android loads natively (the Galaxy S24 Exynos, docs/s24-exynos.md).
+pub const DEFAULT_VULKAN_ICD: &str = "/vendor/lib64/hw/vulkan.samsung.so";
+/// The environment variable that names another Vulkan driver file for `ikernel-vulkan-icd=auto`.
+pub const VULKAN_ICD_ENV: &str = "ONEIOS_VULKAN_ICD";
 
 fn path(value: &str) -> Result<String, KeyError> {
     if value.len() >= 512 || value.contains('\n') {
@@ -214,6 +226,12 @@ impl Settings {
             "ikernel-gpu-deadline-submit" => self.gpu_deadline_submit = parse_bool(value)?,
             "ikernel-hdr" => self.hdr = parse_bool(value)?,
             "ikernel-scanout-ubwc" => self.scanout_ubwc = parse_bool(value)?,
+            "ikernel-vulkan-icd" => {
+                if value.is_empty() || (value != "auto" && value != "off" && !value.starts_with('/')) {
+                    return Err(KeyError::Bad);
+                }
+                self.vulkan_icd = path(value)?;
+            }
             "ikernel-jailbreak" => self.jailbreak = parse_bool(value)?,
             "ikernel-tweaks" => self.tweaks = parse_bool(value)?,
             "ikernel-carplay" => self.carplay = parse_bool(value)?,
@@ -259,6 +277,7 @@ impl Settings {
                 "ikernel-gpu-deadline-submit" => self.gpu_deadline_submit = lower.gpu_deadline_submit,
                 "ikernel-hdr" => self.hdr = lower.hdr,
                 "ikernel-scanout-ubwc" => self.scanout_ubwc = lower.scanout_ubwc,
+                "ikernel-vulkan-icd" => self.vulkan_icd.clone_from(&lower.vulkan_icd),
                 "ikernel-jailbreak" => self.jailbreak = lower.jailbreak,
                 "ikernel-tweaks" => self.tweaks = lower.tweaks,
                 "ikernel-carplay" => self.carplay = lower.carplay,
@@ -266,6 +285,19 @@ impl Settings {
                 _ => continue,
             }
             self.given.insert(key);
+        }
+    }
+
+    /// The Vulkan driver file `ikernel-gpuhost` is told about: None for `ikernel-vulkan-icd=off` or when no file is
+    /// there. `env_override` is `ONEIOS_VULKAN_ICD`, `exists` says whether a file is there (tests give both).
+    pub fn vulkan_icd(&self, env_override: Option<&str>, exists: &dyn Fn(&str) -> bool) -> Option<String> {
+        match self.vulkan_icd.as_str() {
+            "off" => None,
+            "auto" => env_override
+                .filter(|p| p.starts_with('/') && exists(p))
+                .or(Some(DEFAULT_VULKAN_ICD).filter(|p| exists(p)))
+                .map(str::to_owned),
+            explicit => Some(explicit).filter(|p| exists(p)).map(str::to_owned),
         }
     }
 
@@ -581,6 +613,24 @@ mod tests {
         custom.set("ikernel-gpu-driver", "/vendor/turnip").unwrap();
         custom.resolve("/rt", "/img", "/data", &|_| false);
         assert_eq!(custom.gpu_driver(), Some("/vendor/turnip"));
+    }
+
+    #[test]
+    fn vulkan_icd_is_detected_overridden_or_off() {
+        let on_phone = |p: &str| p == DEFAULT_VULKAN_ICD || p == "/data/vk/custom.so";
+        let mut s = Settings::default();
+        assert_eq!(s.vulkan_icd, "auto");
+        // auto: the vendor HAL where it is, the environment's file first, nothing where neither is there
+        assert_eq!(s.vulkan_icd(None, &on_phone).as_deref(), Some(DEFAULT_VULKAN_ICD));
+        assert_eq!(s.vulkan_icd(Some("/data/vk/custom.so"), &on_phone).as_deref(), Some("/data/vk/custom.so"));
+        assert_eq!(s.vulkan_icd(Some("/data/vk/missing.so"), &on_phone).as_deref(), Some(DEFAULT_VULKAN_ICD));
+        assert_eq!(s.vulkan_icd(None, &|_| false), None);
+        s.set("ikernel-vulkan-icd", "off").unwrap();
+        assert_eq!(s.vulkan_icd(None, &on_phone), None);
+        s.set("ikernel-vulkan-icd", "/data/vk/custom.so").unwrap();
+        assert_eq!(s.vulkan_icd(None, &on_phone).as_deref(), Some("/data/vk/custom.so"));
+        assert_eq!(s.set("ikernel-vulkan-icd", "relative.so"), Err(KeyError::Bad));
+        assert_eq!(s.set("ikernel-vulkan-icd", ""), Err(KeyError::Bad));
     }
 
     #[test]

@@ -104,7 +104,9 @@ impl Hook {
             device: env("ONEIOS_DEVICE").filter(|d| !d.is_empty()),
             helpers: given("ONEIOS_HELPERS", "out/userland/helpers"),
             metal_plugin: given("ONEIOS_METAL_PLUGIN", "out/userland/NativeAdrenoMetal.bundle"),
-            allow_no_metal: env("ONEIOS_ALLOW_NO_METAL").is_some_and(|value| value == "1"),
+            allow_no_metal: ["ONEIOS_ALLOW_NO_METAL", "ONEIOS_IKERNEL_VULKAN"]
+                .iter()
+                .any(|k| env(k).is_some_and(|value| value == "1")),
             camera_plugin: given("ONEIOS_CAMERA_PLUGIN", "out/userland/camera"),
             scale: env("ONEIOS_SCALE").filter(|s| !s.is_empty()),
             config: None,
@@ -117,6 +119,14 @@ impl Hook {
 
 fn path_text(p: &Path) -> String {
     p.to_string_lossy().into_owned()
+}
+
+/// ONEIOS_ALLOW_NO_METAL=1 (a deliberately CPU-only S24 Ultra image) or ONEIOS_IKERNEL_VULKAN=1: an image whose GPU is
+/// the phone's own Vulkan driver through `ikernel-gpuhost` (reims-vgpu + metal2vulkan; the Exynos Galaxy S24's Xclipse
+/// 940, docs/s24-exynos.md). Neither needs the Adreno plug-in NativeAdrenoMetal, and neither places one: an Adreno
+/// bundle on an Xclipse phone would be the wrong driver. The Adreno-only S24 Ultra build keeps requiring it.
+pub fn no_metal_env() -> bool {
+    ["ONEIOS_ALLOW_NO_METAL", "ONEIOS_IKERNEL_VULKAN"].iter().any(|k| std::env::var(k).is_ok_and(|v| v == "1"))
 }
 
 fn metal_plugin_to_place(h: &Hook) -> Option<&Path> {

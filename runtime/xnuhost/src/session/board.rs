@@ -330,7 +330,12 @@ impl Session {
         // An amdgpu host without KGSL (the Galaxy A56) under gpu=auto whose kernel's gpuaddon has no A56 plug-in is laid
         // out as gpu=2d: no GPU pool, the window and device tree of today's 2D session (gpu3d_amdgpu::early_2d). The
         // addon read here is kept for the GPU's choice and the kernel's sidecar below.
-        let node = if config.gpu_node.is_empty() { gpu3d_amdgpu::DEFAULT_NODE } else { config.gpu_node.as_str() };
+        // gpu-node=auto (the Exynos Galaxy S24: renderD128 and renderD129) takes the first amdgpu/sgpu node; "" is the
+        // A56's and A55's renderD128 as before.
+        let node = gpu3d_amdgpu::resolve_node(&gpu3d_amdgpu::System, config.gpu_node.as_str());
+        if config.gpu_node == gpu3d_amdgpu::NODE_AUTO {
+            logi!("gpu: gpu-node=auto: {}", node);
+        }
         let kgsl = std::path::Path::new("/dev/kgsl-3d0").exists();
         let mut addon_read: Option<Option<crate::addon::Addon>> = None;
         let early_2d = gpu3d_amdgpu::early_2d(

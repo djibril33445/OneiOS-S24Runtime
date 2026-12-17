@@ -214,7 +214,7 @@ impl Tweak {
         let mut t = self.clone();
         let image = format!("{device} {build}");
         if device == "iPhone18,2" && t.allow_no_metal {
-            return (t, "none (ONEIOS_ALLOW_NO_METAL=1)".to_string());
+            return (t, "none (ONEIOS_ALLOW_NO_METAL=1 or ONEIOS_IKERNEL_VULKAN=1)".to_string());
         }
         if let Some(given) = &t.metal_plugin {
             return (t.clone(), format!("{given} (given)"));
@@ -634,7 +634,7 @@ fn build_with_kits(args: &Args, space: Space, kits: &ImageKits, host: &host::Opt
             && !tweak.allow_no_metal
             && tweak.metal_plugin.as_deref().is_none_or(|path| !Path::new(path).is_dir())
         {
-            return Err(refused("metal", format!("step check: S24 Ultra image requires out/userland/NativeAdrenoMetal.bundle (or --metal-plugin); build it with userland/metal/build.sh, or set ONEIOS_ALLOW_NO_METAL=1")));
+            return Err(refused("metal", format!("step check: S24 Ultra image requires out/userland/NativeAdrenoMetal.bundle (or --metal-plugin); build it with userland/metal/build.sh, or set ONEIOS_ALLOW_NO_METAL=1, or ONEIOS_IKERNEL_VULKAN=1 for a phone that uses its own Vulkan driver through ikernel-gpuhost")));
         }
         oneios_tweaks::preflight_metal(
             device,
@@ -1440,6 +1440,8 @@ oneios-tool image build: the whole image set in one process (scripts/image/build
                        userland/config built into the tool), --tweak-arg ARG (repeatable: more `apply` options)
   --no-camera          explicitly leave out the default camera plug-in
   ONEIOS_ALLOW_NO_METAL=1 deliberately skips Metal for a CPU-only S24 Ultra image
+  ONEIOS_IKERNEL_VULKAN=1 builds an iPhone18,2 image without the Adreno plug-in (NativeAdrenoMetal) for a phone whose
+                       own Vulkan driver is used through ikernel-gpuhost (the Exynos Galaxy S24, docs/s24-exynos.md)
   -j N                 connections of the fetch (default: available CPUs)
 ";
 
@@ -1794,7 +1796,7 @@ fn parse(args: &[String]) -> Result<Option<(Args, ImageKits, Option<String>, hos
             }
         }
     }
-    tweak.allow_no_metal = std::env::var("ONEIOS_ALLOW_NO_METAL").map_or(false, |value| value == "1");
+    tweak.allow_no_metal = oneios_tweaks::hook::no_metal_env();
     t_metal = t_metal.or_else(|| std::env::var("ONEIOS_METAL_PLUGIN").ok().filter(|p| !p.is_empty()));
     t_camera = t_camera.or_else(|| std::env::var("ONEIOS_CAMERA_PLUGIN").ok().filter(|p| !p.is_empty()));
     for (slot, given) in [
@@ -2011,7 +2013,10 @@ mod tests {
         );
         // ONEIOS_ALLOW_NO_METAL=1 on the S24 Ultra's image: none, as the tweaks' preflight takes it
         let (t, said) = Tweak { allow_no_metal: true, ..runtime.clone() }.for_image("iPhone18,2", "24A446");
-        assert_eq!((t.metal_plugin, said.as_str()), (None, "none (ONEIOS_ALLOW_NO_METAL=1)"));
+        assert_eq!(
+            (t.metal_plugin, said.as_str()),
+            (None, "none (ONEIOS_ALLOW_NO_METAL=1 or ONEIOS_IKERNEL_VULKAN=1)")
+        );
         // a bundle without oneios-target is for no image
         std::fs::remove_file(bundle.join("oneios-target")).unwrap();
         assert!(runtime.for_image("iPhone18,2", "24A446").1.contains("is for no image (no oneios-target)"));

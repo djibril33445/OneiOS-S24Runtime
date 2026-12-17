@@ -255,6 +255,21 @@ fn only_an_amdgpu_node_is_taken() {
     assert!(r.err().unwrap().contains("is the i915 driver"));
 }
 
+#[test]
+fn gpu_node_auto_takes_the_first_amdgpu_node() {
+    // renderD128 is the display's, renderD129 the GPU's (the Exynos Galaxy S24's two nodes): the second is taken
+    assert_eq!(pick_node(&AUTO_NODES, |p| p.ends_with("renderD129")), Some("/dev/dri/renderD129"));
+    // both are: the first
+    assert_eq!(pick_node(&AUTO_NODES, |_| true), Some("/dev/dri/renderD128"));
+    assert_eq!(pick_node(&AUTO_NODES, |_| false), None);
+    // "" and a path are not looked up: the A56's and A55's node, and a named node, as before
+    let other = Stand::new("i915", Chunks::PerSegment);
+    assert_eq!(resolve_node(&*other, ""), DEFAULT_NODE);
+    assert_eq!(resolve_node(&*other, "/dev/dri/renderD130"), "/dev/dri/renderD130");
+    // auto with no amdgpu node falls back to the default node, whose own check then says why
+    assert_eq!(resolve_node(&*other, NODE_AUTO), DEFAULT_NODE);
+}
+
 // ---- contexts and the shmem --------------------------------------------------------------------------------------
 #[test]
 fn contexts_each_have_a_drm_file() {
