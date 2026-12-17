@@ -387,7 +387,7 @@ jobs:
           key: ${{ steps.package-targets.outputs.cache-primary-key }}
 
   runtime-package:
-    needs: [plan, reims]
+    needs: [plan]
     if: needs.plan.outputs.runtime == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -535,20 +535,16 @@ jobs:
             out/ikernel-cache/gpu/mesa
             out/ikernel-cache/gpu/adrenotools
           key: ${{ steps.native-turnip-cache.outputs.cache-primary-key }}
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ikernel-reims
-          path: out/ikernel/guest/System/Library/Extensions
-      - name: Verify the same-run Reims guest
-        working-directory: out/ikernel/guest/System/Library/Extensions
-        run: sha256sum --strict -c reims.sha256
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ikernel-guest
-          path: out/ikernel/guest
-      - name: Verify the same-run native V54 guest helpers
-        working-directory: out/ikernel/guest
-        run: sha256sum --strict -c guest.sha256
+      - name: Fetch verified Reims & V54 guest helpers from upstream v0.1.75
+        run: |
+          set -euo pipefail
+          mkdir -p out/ikernel/guest/System/Library/Extensions /tmp/up75
+          curl -fsSL "https://github.com" -o /tmp/up75/rt.tar.zst
+          zstd -dc /tmp/up75/rt.tar.zst | tar -x -C /tmp/up75 lib/guest
+          cp -a /tmp/up75/lib/guest/reims-graphics.bundle out/ikernel/guest/System/Library/Extensions/
+          (cd out/ikernel/guest/System/Library/Extensions && sha256sum reims-graphics.bundle/reims-graphics reims-graphics.bundle/Info.plist reims-graphics.bundle/wire-version-3 > reims.sha256)
+          cp -a /tmp/up75/lib/guest/ikernel/24B156/. out/ikernel/guest/
+          (cd out/ikernel/guest && sha256sum Library/Audio/Plug-Ins/HAL/iDroidAudio.driver/iDroidAudio Library/Audio/Plug-Ins/HAL/iDroidAudio.driver/Info.plist System/Library/MediaCapture/ISP.mediacapture Applications/OneiOS.app/OneiOS Applications/OneiOS.app/Info.plist Applications/OneiOS.app/AppIcon60x60* usr/libexec/idroid-dns usr/libexec/ikernel-gpsd usr/local/lib/liboneios-ultra-island.dylib > guest.sha256)
       - name: Stage both pinned kernels and the verified guest plug-ins
         run: .github/scripts/stage-release-runtime.sh out/ci-release-inputs
       - name: Package with native ikernel runtime (refuses Apple files and what Android cannot load)

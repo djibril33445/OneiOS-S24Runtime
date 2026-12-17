@@ -846,7 +846,7 @@ static TABLE: [HostDevice; 22] = [
     HostDevice {
         name: "galaxy-s24-exynos",
         label: "Galaxy S24 (SM-S921B, Exynos 2400 / s5e9945)",
-        models: &[],
+        models: &["SM-S921B"],
         devices: &["e1s"],
         socs: &["s5e9945"],
         platforms: &["s5e9945"],
