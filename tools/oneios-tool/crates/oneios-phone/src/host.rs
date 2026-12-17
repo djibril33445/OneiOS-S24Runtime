@@ -538,6 +538,7 @@ pub const TABLE: &[HostDevice] = &[
         platforms: &["s5e9945"],
         config: &[
             "gpu=auto",
+            "session-mode=takeover",
             "gpu-node=auto",
             "panel-fallback=1080x2340@120",
             "hw-backend-haptics=treble",
