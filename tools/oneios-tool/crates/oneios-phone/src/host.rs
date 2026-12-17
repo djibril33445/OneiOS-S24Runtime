@@ -529,6 +529,17 @@ pub const TABLE: &[HostDevice] = &[
         env: &["ONEIOS_CPU_FAST_FIRST=1", "ONEIOS_CPU_PIN_CORE_CTL=1"],
         takeover: false,
     },
+    HostDevice {
+        name: "galaxy-s24-exynos",
+        label: "Galaxy S24 (SM-S921B, Exynos 2400 / s5e9945)",
+        models: &[],
+        devices: &["e1s"],
+        socs: &["s5e9945"],
+        platforms: &["s5e9945"],
+        config: &["gpu=auto", "panel-fallback=1080x2340@120", "hw-backend-haptics=treble", "hw-backend-fallback=1"],
+        env: &["ONEIOS_CPU_FAST_FIRST=1"],
+        takeover: false,
+    },
 ];
 
 /// What was read (an empty string: not there).
@@ -720,6 +731,11 @@ mod tests {
         assert_eq!(name(&facts("SM-S942U", "m1q", "canoe", "SM8850")), "galaxy-s26");
         assert_eq!(name(&facts("SM-S942B", "m1s", "s5e9965", "s5e9965")), "galaxy-s26-exynos");
         assert_eq!(name(&facts("", "m1s", "", "")), "galaxy-s26-exynos");
+        // The Exynos Galaxy S24 (SM-S921B, e1s, s5e9945): by codename, SoC and platform; the Snapdragon SM-S921U (e1q,
+        // SM8650) keeps the S24 Ultra row.
+        assert_eq!(name(&facts("SM-S921B", "e1s", "s5e9945", "s5e9945")), "galaxy-s24-exynos");
+        assert_eq!(name(&facts("", "e1s", "", "")), "galaxy-s24-exynos");
+        assert_eq!(name(&facts("SM-S921U", "e1q", "pineapple", "SM8650")), "galaxy-s24-ultra");
         assert_eq!(name(&facts("SM-A566E", "a56x", "s5e8855", "s5e8855")), "galaxy-a56");
         assert_eq!(name(&facts("SM-A556B", "a55x", "s5e8845", "s5e8845")), "galaxy-a55");
         assert_eq!(name(&facts("SM-A556E", "a55x", "s5e8845", "s5e8845")), "galaxy-a55");

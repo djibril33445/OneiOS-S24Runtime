@@ -30,6 +30,12 @@ phone() {
       mkdir -p "$T/root/dev/dri" "$T/root/sys/class/drm/renderD128/device"
       : > "$T/root/dev/dri/renderD128"
       echo DRIVER=sgpu > "$T/root/sys/class/drm/renderD128/device/uevent" ;;
+    amdgpu2)
+      # two render nodes: the first is not the GPU, the second is (the Exynos S24 layout)
+      mkdir -p "$T/root/dev/dri" "$T/root/sys/class/drm/renderD128/device" "$T/root/sys/class/drm/renderD129/device"
+      : > "$T/root/dev/dri/renderD128"; : > "$T/root/dev/dri/renderD129"
+      echo DRIVER=exynos-drm > "$T/root/sys/class/drm/renderD128/device/uevent"
+      echo DRIVER=sgpu > "$T/root/sys/class/drm/renderD129/device/uevent" ;;
   esac
   FAKE_MODEL=$1 FAKE_DEVICE=$2 FAKE_SOC=$3 FAKE_BOARD=$4
   export FAKE_MODEL FAKE_DEVICE FAKE_SOC FAKE_BOARD
@@ -77,6 +83,14 @@ phone SM-A566E a56x s5e8855 s5e8855 amdgpu; expect 0 "amdgpu render node: /dev/d
 grep -qF "profile ok (a56)" "$T/out" || fail "A56 profile line"
 phone SM-A566E a56x s5e8855 s5e8855 none;  expect 0 "amdgpu render node: none" "an A56 without the render node says so"
 # The Galaxy A55 (docs/a55.md): SM-A556, a55x, s5e8845; its kernel reports sgpu on the amdgpu UAPI.
+# The Exynos Galaxy S24 (docs/s24-exynos.md): SM-S921B, e1s, s5e9945; two render nodes, the GPU on either.
+phone SM-S921B e1s s5e9945 s5e9945 amdgpu2; expect 0 "profile ok (s24-exynos)" "the Exynos S24 (SM-S921B) passes"
+grep -qF "amdgpu render node: /dev/dri/renderD129" "$T/out" || fail "the Exynos S24's GPU is on renderD129"
+phone SM-S921B e1s s5e9945 s5e9945 amdgpu;  expect 0 "amdgpu render node: /dev/dri/renderD128" "the Exynos S24 with its GPU on renderD128"
+phone SM-S921B e1s s5e9945 s5e9945 none;    expect 0 "amdgpu render node: none" "an Exynos S24 without a render node says so"
+phone SM-S921B e1q s5e9945 s5e9945 amdgpu;  expect 2 "device=e1q (expected e1s)" "an SM-S921B with the Snapdragon codename is refused"
+phone SM-S921B e1s SM8650 pineapple kgsl;   expect 2 "soc=SM8650 (expected s5e9945)" "an SM-S921B on an SM8650 is refused"
+phone SM-S921U e1q SM8650 pineapple kgsl;   expect 2 "unsupported model" "the Snapdragon SM-S921U is not the Exynos row"
 phone SM-A556B a55x s5e8845 s5e8845 amdgpu; expect 0 "profile ok (a55)" "the A55 (SM-A556B) passes"
 grep -qF "drm driver: sgpu" "$T/out" || fail "the A55's DRM driver line"
 for m in SM-A556E SM-A5560; do

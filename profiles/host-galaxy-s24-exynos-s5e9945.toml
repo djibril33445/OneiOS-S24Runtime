@@ -1,0 +1,60 @@
+# Host profile for OneiOS on the Galaxy S24 Exynos (SM-S921B, codename e1s, Samsung Exynos 2400 / s5e9945, Xclipse 940).
+# Not Apple's IPSW profile. A record for the port docs; no code reads it. What xnuhost does differently on this phone
+# comes from its row in runtime/bridges/hw/host_device.rs (galaxy-s24-exynos, the source of truth: docs/hardware.md 7h).
+# Target: iOS 27.2.1 (24B156, iPhone18,2), the same image the S24 Ultra uses; 24A446 (27.0.1) is offered too.
+#
+# This is NOT the Snapdragon Galaxy S24 (SM-S921U, e1q, SM8650): that phone stays on the galaxy-s24-ultra row through
+# its SoC, and the Galaxy S24 Ultra (SM-S928, e3q) is unchanged.
+#
+# Marks as in docs/s25.md: [F] read on the owner's phone, [I] inferred, [U] unknown until one runs.
+# Facts reported by the owner on 2026-12-17.
+
+[host]
+name = "galaxy-s24-exynos"
+label = "Galaxy S24 (SM-S921B, Exynos 2400 / s5e9945)"
+models = ["SM-S921B"]                # [F] matched by codename, SoC and platform, not by model prefix (see host_device.rs)
+devices = ["e1s"]                    # [F]
+socs = ["s5e9945"]                   # [F] ro.hardware s5e9945
+platforms = ["s5e9945"]              # [F]
+ios = "27.2.1"                       # iPhone18,2, build 24B156
+compatible = ["xnu", "ikernel"]      # hosted XNU (xnuhost) and the native iKernel engine
+takeover = false                     # until a phone has run it
+
+[cpu]
+# [U] not read yet. Exynos 2400 is a 10-core part (1x Cortex-X4, 2x + 3x Cortex-A720, 4x Cortex-A520) [I].
+# ONEIOS_CPU_FAST_FIRST=1 as the S26 Exynos row [I]: no Qualcomm core_ctl to pin against.
+topology = "exynos-10core"
+isa = "armv9.2"                      # [I]
+
+[gpu]
+# [F] no KGSL. The Xclipse 940 is an AMD RDNA3-derived GPU on Samsung's amdgpu-compatible driver. /dev/dri holds
+# card0, card1, renderD128 and renderD129: which render node is the GPU is not known until one runs, so
+# gpu-node=auto (xnuhost, gpu3d_amdgpu::resolve_node) takes the first of renderD128 and renderD129 whose DRM driver
+# is amdgpu or sgpu. gpu-node=auto is wired into the row by the GPU commit.
+# gpu=auto: xnuhost's amdgpu renderer only when the kernel's gpuaddon carries a Metal plug-in for it and its
+# self-test passes, else 2D with a "gpu: 2D only: ..." line.
+chip_name = "Xclipse 940"
+kgsl_device = "none"
+gpu = "auto"
+gpu_node = "auto"
+dri_devices = ["/dev/dri/card0", "/dev/dri/card1", "/dev/dri/renderD128", "/dev/dri/renderD129"]
+# [F] Vulkan is the vendor HAL loaded natively by Android: /vendor/lib64/hw/vulkan.samsung.so
+vulkan_hal = "/vendor/lib64/hw/vulkan.samsung.so"
+
+[panel]
+# [F] 1080x2340 at 120 Hz.
+native_resolution = "1080x2340"
+refresh_hz = 120
+fallback = "1080x2340@120"
+
+[peripherals]
+# [U] touch, audio, Wi-Fi/BT, charger and camera are unverified on this phone.
+touch = "[U]"
+audio = "[U]"
+wifi_bt = "[U]"
+charger = "[U]"
+camera = "[U]"
+
+[switch]
+stage = "/data/local/tmp/oneios"
+session_abi = 1

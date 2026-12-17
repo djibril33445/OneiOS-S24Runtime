@@ -175,7 +175,7 @@ fn host_device() {
     assert!(std::ptr::eq(host_find("GALAXY-S23").unwrap(), &t[11]) && host_find("pixel").is_none());
     assert_eq!(
         host_names(),
-        "galaxy-s24-ultra, galaxy-s25-ultra, galaxy-s25, galaxy-s25-plus, galaxy-s26-ultra, galaxy-s26, galaxy-s26-exynos, galaxy-a56, galaxy-a55, xiaomi-mi-a3, galaxy-flip6, galaxy-s23, galaxy-s22-plus, galaxy-a35, galaxy-s23-plus, galaxy-s23-ultra, galaxy-flip5, galaxy-flip7, galaxy-fold5, galaxy-fold6, galaxy-fold7"
+        "galaxy-s24-ultra, galaxy-s25-ultra, galaxy-s25, galaxy-s25-plus, galaxy-s26-ultra, galaxy-s26, galaxy-s26-exynos, galaxy-a56, galaxy-a55, xiaomi-mi-a3, galaxy-flip6, galaxy-s23, galaxy-s22-plus, galaxy-a35, galaxy-s23-plus, galaxy-s23-ultra, galaxy-flip5, galaxy-flip7, galaxy-fold5, galaxy-fold6, galaxy-fold7, galaxy-s24-exynos"
     );
     for (model, dev, soc, want) in [
         ("SM-S916B", "dm2q", "SM8550", "galaxy-s23-plus"),
@@ -237,11 +237,20 @@ fn host_device() {
         ("s22-only-platform", "", "", "taro", "", "", "unknown"),
         ("s23", "SM-S911B", "dm1q", "kalama", "SM8550", "QTI", "galaxy-s23"),
         ("s23-plat", "", "", "kalama", "", "", "galaxy-s23"),
+        // The Exynos Galaxy S24 (docs/s24-exynos.md) is found by codename, SoC and platform, never by a model prefix.
+        ("s24-exynos", "", "e1s", "s5e9945", "s5e9945", "Samsung", "galaxy-s24-exynos"),
+        ("s24-exynos-soc", "", "", "", "s5e9945", "Samsung", "galaxy-s24-exynos"),
+        ("s24-exynos-plat", "", "", "s5e9945", "", "Samsung", "galaxy-s24-exynos"),
     ] {
         let p = phone(&tmp, name, model, device, platform, soc, maker);
         let (got, why) = detect(&p, &empty);
         assert!(got == want && (want == "unknown" || why.contains(model)), "{name}: {got} {why}");
     }
+    // The real SM-S921B (Exynos) reaches its own row; the Snapdragon SM-S921U (e1q, SM8650) stays on the S24 Ultra row.
+    let p = phone(&tmp, "s24e-real", "SM-S921B", "e1s", "s5e9945", "s5e9945", "Samsung");
+    assert_eq!(detect(&p, &empty).0, "galaxy-s24-exynos");
+    let p = phone(&tmp, "s24-us", "SM-S921U", "e1q", "pineapple", "SM8650", "QTI");
+    assert_eq!(detect(&p, &empty).0, "galaxy-s24-ultra");
     // The Galaxy A55: the A56's frame and fallback, 2D first (the Xclipse 530's 3D is untested), evdev haptics
     // (sec_vibrator_inputff is a force-feedback device, so no treble haptics as on the A56).
     let a55 = host_find("galaxy-a55").unwrap();

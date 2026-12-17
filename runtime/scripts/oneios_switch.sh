@@ -2327,6 +2327,12 @@ elif [ "$S24U" = 1 ]; then
             echo "WARNING: verified on it (a magic close of /dev/watchdog was refused, EBUSY). A return that fails"
             echo "WARNING: restarts the phone into One UI." ;;
         # The Galaxy S26 (base), only on its three profiles (OneOS Profiles s-8850, s-8850-jp, s-9965).
+        # The Exynos Galaxy S24 (SM-S921B, e1s, s5e9945; docs/s24-exynos.md): its own host row, hosted only. The
+        # Snapdragon SM-S921U (e1q) is not this case.
+        SM-S921B*:e1s:s5e9945)
+            echo "WARNING: Galaxy S24 Exynos (s5e9945): using OneiOS's galaxy-s24-exynos host row (1080x2340@120"
+            echo "WARNING: fallback, gpu=auto); no boot, touch or return to One UI in place is verified on this"
+            echo "WARNING: phone here. A return that fails restarts the phone into One UI." ;;
         SM-S942*:m1q:SM8850|SC-51G*:m1q:SM8850|SM-S942*:m1s:s5e9965)
             echo "WARNING: Galaxy S26 (${P_SOC:-?}): using OneiOS's galaxy-s26 / galaxy-s26-exynos host row"
             echo "WARNING: (1080x2340@120 fallback); this switch, the watchdog hand-off and the return to One UI"

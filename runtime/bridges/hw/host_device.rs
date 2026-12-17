@@ -833,6 +833,27 @@ static TABLE: [HostDevice; 21] = [
         env: &["ONEIOS_CPU_FAST_FIRST=1", "ONEIOS_CPU_PIN_CORE_CTL=1"],
         takeover: false,
     },
+    // Galaxy S24 (SM-S921B, e1s, Exynos 2400 / s5e9945, Xclipse 940), docs/s24-exynos.md,
+    // profiles/host-galaxy-s24-exynos-s5e9945.toml. Reported by the owner's phone (2026-12-17): ro.product.model
+    // SM-S921B, ro.hardware s5e9945, panel 1080x2340@120, /dev/dri/card0, card1, renderD128, renderD129, Vulkan HAL
+    // /vendor/lib64/hw/vulkan.samsung.so. [I] ro.product.device e1s and the s5e9945 platform. No KGSL on Exynos, so
+    // gpu=auto: xnuhost's amdgpu renderer (gpu3d_amdgpu.rs) is taken only when the kernel's gpuaddon carries a Metal
+    // plug-in for it and the renderer's self-test passes, else the session is 2D with a "gpu: 2D only: ..." line.
+    // `models` is empty on purpose: the table matches a model prefix first, and "SM-S921" would also catch the
+    // Snapdragon SM-S921U (e1q, SM8650), which stays on the galaxy-s24-ultra row through its SoC. This row is found
+    // by codename (e1s), SoC and platform (s5e9945) instead. Haptics and CPU placement as the S26 Exynos row [I].
+    // takeover stays false until a phone has run it.
+    HostDevice {
+        name: "galaxy-s24-exynos",
+        label: "Galaxy S24 (SM-S921B, Exynos 2400 / s5e9945)",
+        models: &[],
+        devices: &["e1s"],
+        socs: &["s5e9945"],
+        platforms: &["s5e9945"],
+        config: &["gpu=auto", "panel-fallback=1080x2340@120", "hw-backend-haptics=treble", "hw-backend-fallback=1"],
+        env: &["ONEIOS_CPU_FAST_FIRST=1"],
+        takeover: false,
+    },
 ];
 
 /// The table, in match order (the home device first).

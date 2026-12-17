@@ -449,6 +449,27 @@
       "socs": [],
       "takeover": false,
       "tested": false
+    },
+    {
+      "devices": [
+        "e1s"
+      ],
+      "images": [
+        "24B156",
+        "24A446"
+      ],
+      "label": "Galaxy S24 (SM-S921B, Exynos 2400 / s5e9945)",
+      "models": [],
+      "name": "galaxy-s24-exynos",
+      "note": "Experimental hosted-only Exynos Galaxy S24 (SM-S921B, e1s, Exynos 2400 / s5e9945, Xclipse 940): this app makes and starts iOS 27.2.1 (24B156) with OneiOS's galaxy-s24-exynos host row (1080x2340@120 fallback, gpu=auto: 2D until the amdgpu renderer passes its self-test). No boot, touch or return to One UI is verified on this phone. The Snapdragon Galaxy S24 (SM-S921U, e1q) is not this row.",
+      "platforms": [
+        "s5e9945"
+      ],
+      "socs": [
+        "s5e9945"
+      ],
+      "takeover": false,
+      "tested": false
     }
   ],
   "images": [
