@@ -11,10 +11,15 @@
 #          ├── apk-macos    (xcode-27)           ./gradlew test on macOS (skipped unless app/ changed or release)
 #          └──────────────── release             needs checks, host-tests, runtime and apk; a tag v* or a dispatch only
 #
-# Triggers: a pull request or a push to main path-filters runtime/host-tests vs apk/apk-macos (docs-only runs checks
-# only; runtime-only skips apk/apk-macos; app/-only skips runtime/host-tests). A tag vN.N.N[-suffix] on main builds
-# both and releases both (skipped if release.sh already published that tag). A dispatch (Actions, "build and release",
-# Run workflow) on main takes a version and "both", "runtime only" or "apk only"; uncheck publish for a dry run.
+# This fork (djibril33445/OneiOS-S24Runtime) releases the runtime only. The apk and apk-macos jobs are disabled (`if: false`),
+# so the optional upstream secrets (GH_PACKAGES_TOKEN, GH_PACKAGES_USER, ONEIOS_DEBUG_KEYSTORE_B64, ONEIOS_TRACKER_KEY) are
+# never read, and no APK is built or published.
+#
+# Triggers: a push to main builds the runtime and publishes it as release v$AUTO_RELEASE_VERSION (0.1.76) when that
+# release does not exist yet; once it exists, a push to main is an ordinary CI run (path-filtered, no release) because an
+# asset of a release is never replaced. A pull request is path-filtered CI. A tag vN.N.N[-suffix] on main builds and
+# releases that version (skipped if release.sh already published that tag). A dispatch (Actions, "build and release",
+# Run workflow) on main takes a version (default AUTO_RELEASE_VERSION); uncheck publish for a dry run.
 # The runtime and host-tests jobs never check out app/: the fork's tree cannot reach the package. Nothing of Apple's,
 # Samsung's, Google's or OPPO's is downloaded or uploaded here: oneios-tool build package refuses Apple files
 # (`oneios-tool package`), and .github/scripts/check-apk.sh refuses an APK that carries a package set, an image or firmware.
@@ -30,12 +35,13 @@ on:
         description: 'Version N.N.N or N.N.N-suffix (the release is the tag v + version, made at this commit when missing)'
         required: true
         type: string
+        default: 0.1.76
       build:
-        description: 'What to build and release'
+        description: 'What to build and release (this fork has no APK)'
         required: true
         type: choice
-        options: [both, runtime only, apk only]
-        default: both
+        options: [runtime only]
+        default: runtime only
       publish:
         description: Publish the tested artifacts (uncheck to build without creating a release)
         required: true
@@ -43,6 +49,9 @@ on:
         default: true
 permissions:
   contents: read
+env:
+  # The version a push to main releases (greater than the previous release, 0.1.75). Raise it for the next release.
+  AUTO_RELEASE_VERSION: 0.1.76
 concurrency:
   group: build-${{ github.event_name }}-${{ github.ref }}
   # Builds of a branch or a pull request give way to a newer push; a release never does.
@@ -75,15 +84,18 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          release=false publish=false version=0.0.0-ci runtime=true apk=true
+          # apk is false on every path: the APK jobs are disabled in this fork.
+          release=false publish=false version=0.0.0-ci runtime=true apk=false
           if [ "$EVENT" = push ] && [[ $REF == refs/tags/* ]]; then
             release=true publish=true version=${REF_NAME#v}
+          elif [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then
+            release=true publish=true version=$AUTO_RELEASE_VERSION
           elif [ "$EVENT" = workflow_dispatch ]; then
             release=true version=${IN_VERSION#v}
             case "$IN_PUBLISH" in true|false) publish=$IN_PUBLISH ;;
               *) echo "::error::invalid publish input"; exit 1 ;; esac
-            case "$IN_BUILD" in both) ;; "runtime only") apk=false ;; "apk only") runtime=false ;;
-              *) echo "::error::build '$IN_BUILD' is not both, runtime only or apk only"; exit 1 ;; esac
+            case "$IN_BUILD" in "runtime only") ;;
+              *) echo "::error::build '$IN_BUILD' is not runtime only (the APK jobs are disabled in this fork)"; exit 1 ;; esac
           fi
           if [ "$release" = true ]; then
             [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.]*)?$ ]] || { echo "::error::version '$version' is not N.N.N[-suffix]"; exit 1; }
@@ -91,9 +103,15 @@ jobs:
           fi
           # A release that scripts/release/release.sh published from a build machine already tested and published that
           # commit (and the push to main triggers CI on the same commit); skip the redundant duplicate tag run.
-          if [ "$release" = true ] && [ "$EVENT" = push ] && gh release view "$REF_NAME" --repo "$REPO" > /dev/null 2>&1; then
-            echo "release $REF_NAME exists already (published from a machine): skipping duplicate tag build"
-            release=false publish=false runtime=false apk=false
+          # A push to main whose version is released already is an ordinary CI run: nothing is published twice.
+          if [ "$release" = true ] && [ "$EVENT" = push ] && gh release view "v$version" --repo "$REPO" > /dev/null 2>&1; then
+            if [[ $REF == refs/tags/* ]]; then
+              echo "release v$version exists already (published from a machine): skipping duplicate tag build"
+              release=false publish=false runtime=false apk=false
+            else
+              echo "release v$version exists already: this push to main is an ordinary CI run"
+              release=false publish=false
+            fi
           fi
           # Path-filter PRs and branch pushes (never tags, never dispatches):
           # - docs/ and top-level *.md alone skip both runtime and apk (fast checks still run);
@@ -126,7 +144,7 @@ jobs:
                 esac
               done <<< "$changed"
               runtime=$runtime_changed
-              apk=$apk_changed
+              apk=false
               echo "path filter: runtime=$runtime apk=$apk"
             fi
           fi
@@ -599,7 +617,8 @@ jobs:
 
   apk:
     needs: plan
-    if: needs.plan.outputs.apk == 'true'
+    # Disabled in this fork: it needs the upstream secrets (GH_PACKAGES_TOKEN, ONEIOS_DEBUG_KEYSTORE_B64, ...).
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -739,7 +758,8 @@ jobs:
   # host-tests, runtime and apk.
   apk-macos:
     needs: plan
-    if: needs.plan.outputs.apk == 'true'
+    # Disabled in this fork, with the apk job.
+    if: ${{ false }}
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:

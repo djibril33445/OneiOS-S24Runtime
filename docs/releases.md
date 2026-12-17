@@ -634,8 +634,18 @@ plan ──┬── checks       ubuntu-24.04   submodule guard, tracked-files,
 `runtime` requires a successful `reims` job. APK-only and docs-only runs skip both.
 The Reims job restores compiled Cargo inputs for its macOS `oneios-tool` builder, keyed by the Rust and Xcode/iPhoneOS toolchains. Only pushes to `main` save this cache. Cargo still checks for changed inputs, and every run builds, signs, verifies and hashes the guest bundle before uploading it.
 
+**This fork (djibril33445/OneiOS-S24Runtime), 2026-12-17.** The release is runtime-only and automatic. A push to `main`
+(or a dispatch) builds the runtime and publishes `oneios-runtime-VERSION-arm64.tar.zst` with its `.sha256` (and the
+phone's `oneios-tool`) as the GitHub release `v0.1.76` (`AUTO_RELEASE_VERSION` at the top of `release.yml`; raise it
+for the next release). Once `v0.1.76` exists a push to `main` is an ordinary CI run, because an asset is never
+replaced. The `apk` and `apk-macos` jobs are `if: false`, so the upstream secrets (`GH_PACKAGES_TOKEN`,
+`GH_PACKAGES_USER`, `ONEIOS_DEBUG_KEYSTORE_B64`, `ONEIOS_TRACKER_KEY`) are never read and no APK is built. The `reims`
+job still runs on the runner labelled `xcode-27` (`metal-plugin.yml`): a fork needs a runner with that label, or the run
+waits for one. Not run here: no workflow run has been made from this tree.
+
 | Trigger | Builds | Releases |
 |---|---|---|
+| a push to `main` (this fork) | `checks`, `host-tests`, `reims`, `package-tests`, `runtime-package` | the runtime on release `v0.1.76`, once |
 | a pull request, a push to `main` | `checks` always; `host-tests` + `runtime` when non-app/non-doc paths change; `apk` + `apk-macos` only when `app/` (or APK CI scripts) change; docs-only changes run `checks` only | nothing (the runtime package and APK are Actions artifacts) |
 | a tag `vN.N.N` or `vN.N.N-suffix` on `main` | all build jobs (skipped if `release.sh` already published that tag) | the runtime and the APK on the release of the tag |
 | a dispatch on `main` (Actions, "build and release", Run workflow; inputs `version` and `both` / `runtime only` / `apk only`) | `checks` plus runtime (`host-tests` + `runtime`) and/or `apk` (+ `apk-macos`) as selected | the release `v<version>`, its tag made at the dispatched commit when missing |
