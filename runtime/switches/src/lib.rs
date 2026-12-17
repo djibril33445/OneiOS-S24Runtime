@@ -998,7 +998,7 @@ pub const KEYS: &[Key] = &[
     path("ikernel-program"),
     path("ikernel-gpu-host"),
     path("ikernel-gpu-driver"),
-    path("ikernel-vulkan-icd"),
+    key("ikernel-vulkan-icd", Kind::Choice(&["auto", "off"])),
     int("ikernel-panel-port", 1024, 65534),
     int("ikernel-ppi", 120, 1000),
     flag("ikernel-realtime"),
