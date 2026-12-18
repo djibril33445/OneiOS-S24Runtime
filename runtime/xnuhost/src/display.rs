@@ -4250,7 +4250,7 @@ fn drm_init(c: &Config) -> Result<Drm, ()> {
                 );
             }
         }
-        let (present, atomic, max_inflight) = match atomic_target {
+        let (present, atomic, max_inflight) = match if card_path != "/dev/dri/card0" { None } else { atomic_target } {
             Some(target) => {
                 let max_inf = target.max_inflight();
                 if let Some((r_plane, r_fb_prop)) = target.split_plane {
