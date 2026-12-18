@@ -3561,9 +3561,6 @@ mod kms {
     /// `/dev/dri/card0..card7` for a card with a connected built-in panel connector (`DSI`, `eDP`, `LVDS`, `DPI`),
     /// falling back to `/dev/dri/card0`.
     pub fn open_for_backend(treble: bool) -> Option<(std::os::fd::OwnedFd, String)> {
-        if !treble {
-            return open().map(|fd| (fd, "/dev/dri/card0".to_owned()));
-        }
         if let Some(info) = onebridges::hw::treble::discover_drm_card("") {
             if let Some(fd) = open_path(&info.card_path) {
                 return Some((fd, info.card_path));
