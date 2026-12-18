@@ -11,7 +11,7 @@ Run **iOS 27** alongside One UI on a rooted **Samsung Galaxy S24 Ultra** (`SM-S9
 The Galaxy A55 port is experimental; see the [A55 boot notes](docs/a55.md).
 The [experimental Galaxy profiles](docs/foldables.md) cover Z Fold5–7 (iPhone Duo, `iPhone19,4` / `24B91034`), Z Flip5 and Flip7, S23+ and S23 Ultra. These new profiles have not been booted.
 
-![Device](https://img.shields.io/badge/Primary-Galaxy%20S24%20Ultra%20%7C%20SM8650-555555?style=flat-square)
+![Device](https://img.shields.io/badge/Primary-Galaxy%20S24%20%7C%20SM8650-555555?style=flat-square)
 ![iOS](https://img.shields.io/badge/iOS-27.2.1%20%2F%2027.0.1-007AFF?style=flat-square&logo=apple&logoColor=white)
 ![Runtime](https://img.shields.io/badge/Runtime-Rust%20%2B%20metal2vulkan--rt-DEA584?style=flat-square&logo=rust&logoColor=white)
 [![Tracker](https://img.shields.io/badge/Status-iOSOnAnd%20Tracker-2EA44F?style=flat-square)](https://hackios.appaiproxy.com/device/s24-ultra)
